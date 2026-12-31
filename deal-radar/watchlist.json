@@ -1,0 +1,115 @@
+{
+  "settings": {
+    "country": "us",
+    "language": "en",
+    "maxRequestsPerRun": 40,
+    "retentionDays": 400
+  },
+  "stores": [
+    { "id": "amazon", "name": "Amazon", "enabled": true, "sellerNames": ["Amazon", "Amazon.com"], "domain": "amazon.com", "searchUrl": "https://www.amazon.com/s?k={q}" },
+    { "id": "bestbuy", "name": "Best Buy", "enabled": true, "sellerNames": ["Best Buy", "BestBuy.com"], "domain": "bestbuy.com", "searchUrl": "https://www.bestbuy.com/site/searchpage.jsp?st={q}" },
+    { "id": "walmart", "name": "Walmart", "enabled": true, "sellerNames": ["Walmart", "Walmart.com"], "domain": "walmart.com", "searchUrl": "https://www.walmart.com/search?q={q}" },
+    { "id": "target", "name": "Target", "enabled": true, "sellerNames": ["Target", "Target.com"], "domain": "target.com", "searchUrl": "https://www.target.com/s?searchTerm={q}" },
+    { "id": "newegg", "name": "Newegg", "enabled": true, "sellerNames": ["Newegg", "Newegg.com"], "domain": "newegg.com", "searchUrl": "https://www.newegg.com/p/pl?d={q}" },
+    { "id": "homedepot", "name": "Home Depot", "enabled": true, "sellerNames": ["Home Depot", "The Home Depot", "HomeDepot.com"], "domain": "homedepot.com", "searchUrl": "https://www.homedepot.com/s/{q}" },
+    { "id": "costco", "name": "Costco", "enabled": true, "sellerNames": ["Costco", "Costco.com", "Costco Wholesale"], "domain": "costco.com", "searchUrl": "https://www.costco.com/CatalogSearch?keyword={q}" }
+  ],
+  "products": [
+    {
+      "id": "sony-wh1000xm5",
+      "name": "Sony WH-1000XM5 Headphones",
+      "category": "Audio",
+      "query": "Sony WH-1000XM5 headphones",
+      "model": "WH1000XM5",
+      "gtin": "",
+      "upc": "",
+      "match": { "models": ["WH-1000XM5", "WH1000XM5"], "allOf": [["sony"], ["1000xm5"]], "noneOf": ["case", "pads", "cushions", "replacement", "cable", "skin", "cover"] },
+      "minPrice": 180,
+      "maxPrice": 480
+    },
+    {
+      "id": "airpods-pro-3",
+      "name": "Apple AirPods Pro 3",
+      "category": "Audio",
+      "query": "Apple AirPods Pro 3",
+      "model": "MFHP4LL/A",
+      "gtin": "",
+      "upc": "",
+      "match": { "models": ["MFHP4LL/A"], "allOf": [["airpods pro 3", "airpods pro (3rd generation)"]], "noneOf": ["case", "tips", "cover", "replacement", "left", "right", "applecare"] },
+      "minPrice": 140,
+      "maxPrice": 300
+    },
+    {
+      "id": "samsung-990pro-1tb",
+      "name": "Samsung 990 PRO SSD 1TB",
+      "category": "Computer Parts",
+      "query": "Samsung 990 PRO 1TB MZ-V9P1T0B/AM",
+      "model": "MZ-V9P1T0B/AM",
+      "gtin": "",
+      "upc": "",
+      "match": { "models": ["MZ-V9P1T0B"], "allOf": [["samsung"], ["990 pro"], ["1tb", "1 tb"]], "noneOf": ["heatsink", "2tb", "2 tb", "4tb", "4 tb", "enclosure"] },
+      "minPrice": 50,
+      "maxPrice": 450
+    },
+    {
+      "id": "samsung-990pro-2tb",
+      "name": "Samsung 990 PRO SSD 2TB",
+      "category": "Computer Parts",
+      "query": "Samsung 990 PRO 2TB MZ-V9P2T0B/AM",
+      "model": "MZ-V9P2T0B/AM",
+      "gtin": "",
+      "upc": "",
+      "match": { "models": ["MZ-V9P2T0B"], "allOf": [["samsung"], ["990 pro"], ["2tb", "2 tb"]], "noneOf": ["heatsink", "1tb", "1 tb", "4tb", "4 tb", "enclosure"] },
+      "minPrice": 90,
+      "maxPrice": 800
+    },
+    {
+      "id": "ryzen-7-9800x3d",
+      "name": "AMD Ryzen 7 9800X3D",
+      "category": "Computer Parts",
+      "query": "AMD Ryzen 7 9800X3D processor",
+      "model": "100-100001084WOF",
+      "gtin": "",
+      "upc": "",
+      "match": { "models": ["100-100001084WOF"], "allOf": [["ryzen"], ["9800x3d"]], "noneOf": ["combo", "bundle", "motherboard", "cooler", "gaming pc", "desktop"] },
+      "minPrice": 250,
+      "maxPrice": 650
+    },
+    {
+      "id": "lg-c5-65",
+      "name": "LG C5 65\" OLED TV",
+      "category": "TV",
+      "query": "LG OLED65C5PUA 65 inch OLED TV",
+      "model": "OLED65C5PUA",
+      "gtin": "",
+      "upc": "",
+      "match": { "models": ["OLED65C5PUA"], "allOf": [], "noneOf": ["mount", "stand", "remote", "bundle"] },
+      "minPrice": 800,
+      "maxPrice": 3000
+    },
+    {
+      "id": "dewalt-dcd771c2",
+      "name": "DeWalt 20V MAX Drill Kit",
+      "category": "Tools",
+      "query": "DEWALT DCD771C2 drill driver kit",
+      "model": "DCD771C2",
+      "gtin": "",
+      "upc": "",
+      "match": { "models": ["DCD771C2"], "allOf": [], "noneOf": ["combo", "bare tool", "tool only"] },
+      "minPrice": 60,
+      "maxPrice": 220
+    },
+    {
+      "id": "ninja-af101",
+      "name": "Ninja AF101 Air Fryer 4 Qt",
+      "category": "Kitchen",
+      "query": "Ninja AF101 air fryer",
+      "model": "AF101",
+      "gtin": "",
+      "upc": "",
+      "match": { "models": ["AF101"], "allOf": [], "noneOf": ["liner", "liners", "accessory", "accessories", "replacement", "basket"] },
+      "minPrice": 40,
+      "maxPrice": 180
+    }
+  ]
+}
