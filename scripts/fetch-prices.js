@@ -19,10 +19,12 @@ const ROOT = path.join(__dirname, '..');
 const WATCHLIST = path.join(ROOT, 'watchlist.json');
 const HISTORY = path.join(ROOT, 'data', 'history.json');
 const ENDPOINT = 'https://api.brightdata.com/request';
-// Bright Data refuses a failed query that is repeated within 15 seconds.
-const RETRY_WAIT_MS = Number(process.env.RETRY_WAIT_MS ?? 20000);
+// Bright Data refuses a failed query that is repeated within 60 seconds.
+const RETRY_WAIT_MS = Number(process.env.RETRY_WAIT_MS ?? 65000);
 
 const USED_RE = /\b(refurb(ished)?|renewed|pre[\s-]?owned|used|open[\s-]?box|restored|reconditioned|scratch (and|&) dent|for parts)\b/i;
+// Bundles, multipacks and add-on plans are not the same item at a comparable price.
+const BUNDLE_RE = /\b(bundles?|bundled|\d+[\s-]?pack|accessor(y|ies)|protection plan|warranty)\b/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- matching and filtering ---------- */
@@ -78,6 +80,7 @@ function evaluateListing(item, product, stores) {
   const flags = [title, item.tag, item.second_hand_condition, item.condition].filter(Boolean).join(' ');
   if (item.second_hand_condition || USED_RE.test(flags)) return { reason: 'used or refurbished' };
   if (!matchesProduct(title, product)) return { reason: 'title does not match product' };
+  if (BUNDLE_RE.test(title)) return { reason: 'bundle, multipack or add-on plan' };
   const price = parsePrice(item.price);
   if (price === null) return { reason: 'unreadable price' };
   if (product.minPrice && price < product.minPrice) return { reason: 'below minPrice (accessory or scam?)' };
@@ -107,9 +110,9 @@ function pickOffers(listings, product, stores, log) {
 
 /* ---------- Bright Data ---------- */
 
-async function searchShopping(query, { key, zone, country, language, budget }, mode = { udm: '28' }) {
+async function searchShopping(query, { key, zone, country, language, budget }) {
   const url = 'https://www.google.com/search?' + new URLSearchParams({
-    q: query, ...mode, gl: country, hl: language, brd_json: '1',
+    q: query, tbm: 'shop', gl: country, hl: language, brd_json: '1',
   });
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -152,12 +155,11 @@ async function searchShopping(query, { key, zone, country, language, budget }, m
 }
 
 /** Dry-run diagnostics: did Google search what we asked, and are the results about it? */
-function describeSearch(label, data, product) {
+function describeSearch(data, product) {
   const g = data.general || {};
   const related = data.shopping.filter((i) => matchesProduct(i.title || '', product)).length;
-  console.log(`   [${label}] asked: "${product.query}" | searched: "${g.query ?? '?'}" | detected: "${g.detected_query ?? '-'}" | page: "${g.page_title ?? '?'}"`);
-  console.log(`   [${label}] ${related} of ${data.shopping.length} titles match the product (any seller)`);
-  return related;
+  console.log(`   asked: "${product.query}" | searched: "${g.query ?? '?'}" | detected: "${g.detected_query ?? '-'}" | page: "${g.page_title ?? '?'}"`);
+  console.log(`   ${related} of ${data.shopping.length} titles match the product (any seller)`);
 }
 
 /* ---------- history ---------- */
@@ -237,7 +239,6 @@ async function main() {
 
   const observed = {};
   let succeeded = 0;
-  let compared = false;
   for (const product of watchlist.products) {
     try {
       const data = await searchShopping(product.query, options);
@@ -248,17 +249,7 @@ async function main() {
         : null;
       if (dryRun) {
         console.log(`\n== ${product.name}`);
-        // Once per dry run, if results are off-topic, try Google's other shopping address (1 extra credit).
-        if (!describeSearch('udm=28', data, product) && !compared) {
-          compared = true;
-          try {
-            const other = await searchShopping(product.query, options, { tbm: 'shop' });
-            describeSearch('tbm=shop', other, product);
-            other.shopping.slice(0, 8).forEach((i) => console.log(`      ${i.shop} | ${i.price} | ${i.title}`));
-          } catch (err) {
-            console.log(`   [tbm=shop] failed: ${err.message}`);
-          }
-        }
+        describeSearch(data, product);
       }
       observed[product.id] = pickOffers(listings, product, stores, log);
       console.log(`${product.id}: ${listings.length} listings, ${Object.keys(observed[product.id]).length} credible stores`);
