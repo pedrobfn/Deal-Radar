@@ -19,6 +19,8 @@ const ROOT = path.join(__dirname, '..');
 const WATCHLIST = path.join(ROOT, 'watchlist.json');
 const HISTORY = path.join(ROOT, 'data', 'history.json');
 const ENDPOINT = 'https://api.brightdata.com/request';
+// Bright Data refuses a failed query that is repeated within 15 seconds.
+const RETRY_WAIT_MS = Number(process.env.RETRY_WAIT_MS ?? 20000);
 
 const USED_RE = /\b(refurb(ished)?|renewed|pre[\s-]?owned|used|open[\s-]?box|restored|reconditioned|scratch (and|&) dent|for parts)\b/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -105,9 +107,9 @@ function pickOffers(listings, product, stores, log) {
 
 /* ---------- Bright Data ---------- */
 
-async function searchShopping(query, { key, zone, country, language, budget }) {
+async function searchShopping(query, { key, zone, country, language, budget }, mode = { udm: '28' }) {
   const url = 'https://www.google.com/search?' + new URLSearchParams({
-    q: query, udm: '28', gl: country, hl: language, brd_json: '1',
+    q: query, ...mode, gl: country, hl: language, brd_json: '1',
   });
   let lastError;
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -126,18 +128,36 @@ async function searchShopping(query, { key, zone, country, language, budget }) {
         err.fatal = [400, 401, 403].includes(res.status); // bad key or zone: retrying will not help
         throw err;
       }
-      const data = JSON.parse(text);
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        // Bright Data sometimes answers with a plain-text explanation. Show all of it.
+        throw new Error(`Bright Data said: ${text.slice(0, 300)} ${res.headers?.get('x-brd-error') || ''}`);
+      }
       if (!Array.isArray(data.shopping)) {
         throw new Error(`no "shopping" array in response (keys: ${Object.keys(data).join(', ')})`);
       }
-      return data.shopping;
+      return data;
     } catch (err) {
       lastError = err;
       if (err.fatal) break;
-      if (attempt < 3) await sleep(attempt * 3000);
+      if (attempt < 3) {
+        console.log(`   attempt ${attempt} failed (${err.message}); retrying`);
+        await sleep(RETRY_WAIT_MS);
+      }
     }
   }
   throw lastError;
+}
+
+/** Dry-run diagnostics: did Google search what we asked, and are the results about it? */
+function describeSearch(label, data, product) {
+  const g = data.general || {};
+  const related = data.shopping.filter((i) => matchesProduct(i.title || '', product)).length;
+  console.log(`   [${label}] asked: "${product.query}" | searched: "${g.query ?? '?'}" | detected: "${g.detected_query ?? '-'}" | page: "${g.page_title ?? '?'}"`);
+  console.log(`   [${label}] ${related} of ${data.shopping.length} titles match the product (any seller)`);
+  return related;
 }
 
 /* ---------- history ---------- */
@@ -217,14 +237,29 @@ async function main() {
 
   const observed = {};
   let succeeded = 0;
+  let compared = false;
   for (const product of watchlist.products) {
     try {
-      const listings = await searchShopping(product.query, options);
+      const data = await searchShopping(product.query, options);
+      const listings = data.shopping;
       succeeded++;
       const log = dryRun
         ? (item, r) => console.log(`   ${r.offer ? 'KEEP' : 'skip'} | ${item.shop} | ${item.price} | ${item.title}${r.reason ? ` | ${r.reason}` : ''}`)
         : null;
-      if (dryRun) console.log(`\n== ${product.name}`);
+      if (dryRun) {
+        console.log(`\n== ${product.name}`);
+        // Once per dry run, if results are off-topic, try Google's other shopping address (1 extra credit).
+        if (!describeSearch('udm=28', data, product) && !compared) {
+          compared = true;
+          try {
+            const other = await searchShopping(product.query, options, { tbm: 'shop' });
+            describeSearch('tbm=shop', other, product);
+            other.shopping.slice(0, 8).forEach((i) => console.log(`      ${i.shop} | ${i.price} | ${i.title}`));
+          } catch (err) {
+            console.log(`   [tbm=shop] failed: ${err.message}`);
+          }
+        }
+      }
       observed[product.id] = pickOffers(listings, product, stores, log);
       console.log(`${product.id}: ${listings.length} listings, ${Object.keys(observed[product.id]).length} credible stores`);
     } catch (err) {
