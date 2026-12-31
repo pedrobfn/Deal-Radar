@@ -1,0 +1,87 @@
+name: Update prices and deploy
+
+on:
+  schedule:
+    - cron: "17 13 * * *"   # 13:17 UTC
+    - cron: "17 23 * * *"   # 23:17 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what would be kept or skipped, without saving"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prices-and-pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # A code push only redeploys; it does not spend API credits.
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Fetch prices
+        env:
+          BRIGHT_DATA_API_KEY: ${{ secrets.BRIGHT_DATA_API_KEY }}
+          BRIGHT_DATA_ZONE: ${{ vars.BRIGHT_DATA_ZONE }}
+        run: node scripts/fetch-prices.js ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Commit history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history.json
+          if git diff --cached --quiet; then
+            echo "No price changes to commit."
+          else
+            git commit -m "chore: update price history"
+            git pull --rebase
+            git push
+          fi
+
+  # Commits made with GITHUB_TOKEN don't trigger other workflows, so deploy here.
+  deploy:
+    needs: update
+    # Also runs when "update" was skipped (push) or failed (serve the last good data).
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}   # includes the commit made above
+
+      - name: Collect site files
+        run: |
+          mkdir -p _site/data
+          cp index.html styles.css app.js sw.js manifest.json _site/
+          cp -r icons _site/
+          cp data/history.json _site/data/
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
