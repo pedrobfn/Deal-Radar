@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "sample": false,
  "currency": "USD",
- "generatedAt": "2027-01-01T04:01:00.087Z",
+ "generatedAt": "2027-01-02T03:35:26.209Z",
  "stores": [
   {
    "id": "amazon",
@@ -96,6 +96,17 @@
        "price": 249.99,
        "title": "Apple AirPods Pro 3 mfhp4",
        "checkedAt": "2027-01-01T04:01:00.087Z"
+      }
+     },
+     "low": 249.99
+    },
+    {
+     "date": "2027-01-02",
+     "offers": {
+      "bestbuy": {
+       "price": 249.99,
+       "title": "Apple AirPods Pro 3 mfhp4",
+       "checkedAt": "2027-01-02T03:35:26.209Z"
       }
      },
      "low": 249.99
